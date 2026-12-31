@@ -254,6 +254,10 @@ class DependentParameter(Parameter):
                 warnings.warn("Rendering intermediate parameter: %r" % self, RuntimeWarning)
                 self.intermediate = False
             rooVars = [v.renderRoofit(workspace) for v in self.getDependents(rendering=True)]
+            # Two parameters with the same name are the same variable in the workspace: keep it once.
+            # Otherwise recent ROOT versions drop the repeated one from the RooFormulaVar, and the indices
+            # of the formula no longer match the list of variables when the object is copied.
+            rooVars = list({v.GetName(): v for v in rooVars}.values())
             # Originally just passed the named variables to RooFormulaVar but it seems the TFormula class
             # is more sensitive to variable names than is reasonable, so we reindex here
             formula = self.formula(rendering=True).format(**{var.GetName(): "@%d" % i for i, var in enumerate(rooVars)})
